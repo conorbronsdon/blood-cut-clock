@@ -39,4 +39,6 @@ This checks timing geometry only. It cannot verify which frames were actually cu
 
 ## Verify
 
+GitHub Actions runs the same verification on every pull request and push to `main` on Ubuntu 24.04. The workflow checks the Blood release archive against a pinned SHA-256 before extraction.
+
 Run `bash verify.sh` with Python 3.12 available. It checks and lints Blood, runs native tests, builds the CLI, compares the example output and runs the Python standard-library suite. The independent oracle enumerates surviving frames and uses exact fractions across six rates. Negative controls move individual frames or samples and change offsets, adjustments, counts and cut boundaries.
