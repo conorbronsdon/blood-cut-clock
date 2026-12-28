@@ -1,0 +1,128 @@
+namespace cutclock
+
+@derive(Copy, std.Json)
+priv struct Span {
+    start: i64
+    end: i64
+}
+
+@derive(Copy, std.Json)
+priv struct Audio {
+    source: Span
+    result: Span
+    adjustment: i64
+}
+
+@derive(Copy, std.Json)
+priv struct Fragment {
+    source: Span
+    result: Span
+    offset: i64
+}
+
+@derive(std.Json)
+priv struct Plan {
+    frames: i64
+    num: i64
+    den: i64
+    cuts: Vec<Span>
+    caption: Span
+    audio: Vec<Audio>
+    fragments: Vec<Fragment>
+}
+
+priv fn inside(s: Span, frames: i64) -> bool {
+    return s.start >= 0 && s.start < s.end && s.end <= frames
+}
+
+priv fn matches(s: Span, a: i64, b: i64) -> bool {
+    return s.start == a && s.end == b
+}
+
+priv fn sample(frame: i64, num: i64, den: i64) -> i64 {
+    let ticks = 48000 * den
+    let whole = frame / num
+    let rest = frame % num
+    return whole * ticks + (rest * ticks + num / 2) / num
+}
+
+priv fn check(p: Plan) -> str {
+    if p.frames <= 0 || p.num < 1 || p.num > 60000 || p.den < 1 || p.den > 1001 || p.num > 48000 * p.den {
+        return "invalid clock"
+    }
+    // Leave one whole block for the rounded remainder.
+    if p.frames / p.num >= 9223372036854775807 / (48000 * p.den) {
+        return "clock overflow"
+    }
+    if !inside(p.caption, p.frames) {
+        return "invalid caption"
+    }
+    let cursor: i64 = 0
+    for cut in p.cuts {
+        if !inside(cut, p.frames) || cut.start < cursor {
+            return "invalid cuts"
+        }
+        cursor = cut.end
+    }
+
+    let i: u64 = 0
+    let j: u64 = 0
+    let k: u64 = 0
+    let src: i64 = 0
+    let dst: i64 = 0
+    while true {
+        let stop = p.frames
+        if i < p.cuts.len() {
+            stop = p.cuts[i].start
+        }
+        if src < stop {
+            let next = dst + (stop - src)
+            if j >= p.audio.len() {
+                return "missing audio"
+            }
+            let a = sample(src, p.num, p.den)
+            let b = sample(stop, p.num, p.den)
+            let x = sample(dst, p.num, p.den)
+            let y = sample(next, p.num, p.den)
+            let audio = p.audio[j]
+            if !matches(audio.source, a, b) || !matches(audio.result, x, y) || audio.adjustment != (y - x) - (b - a) {
+                return "audio mismatch at ${j}"
+            }
+            j += 1
+            let lo = src
+            let hi = stop
+            if p.caption.start > lo { lo = p.caption.start }
+            if p.caption.end < hi { hi = p.caption.end }
+            if lo < hi {
+                if k >= p.fragments.len() {
+                    return "missing fragment"
+                }
+                let f = p.fragments[k]
+                if !matches(f.source, lo, hi) || !matches(f.result, dst + (lo - src), dst + (hi - src)) || f.offset != lo - p.caption.start {
+                    return "caption mismatch at ${k}"
+                }
+                k += 1
+            }
+            dst = next
+        }
+        if i == p.cuts.len() { break }
+        src = p.cuts[i].end
+        i += 1
+    }
+    if dst == 0 { return "empty timeline" }
+    if j != p.audio.len() { return "extra audio" }
+    if k != p.fragments.len() { return "extra fragment" }
+    return "ok"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let buf = std.bytes.Bytes.new()
+    while std.sys.Stdio.read_in(mut buf)? > 0 {}
+    let text = buf.to_str()?
+    let plans: Vec<Plan> = std.json.decode(text)?
+    if plans.len() == 0 { std.sys.Stdio.write_out("empty batch\n")? }
+    for plan in plans {
+        let verdict = check(plan)
+        std.sys.Stdio.write_out("${verdict}\n")?
+    }
+}

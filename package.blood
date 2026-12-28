@@ -1,0 +1,5 @@
+Package {
+    name: "cutclock"
+    version: "0.1.0"
+    entry: "cutclock.main"
+}
