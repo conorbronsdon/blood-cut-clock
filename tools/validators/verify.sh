@@ -25,8 +25,10 @@ for name in "$@"; do
     bin="$scratch/$name/check"
     "$bin" < "$name/cases.json" | diff -u "$name/expected.txt" -
     echo '[]' | "$bin" | diff -u <(echo 'empty batch') -
-    if echo '[{' | "$bin" >/dev/null 2>&1; then
-        echo "Malformed JSON unexpectedly succeeded" >&2
+    status=0
+    "$bin" >"$scratch/stdout" 2>"$scratch/stderr" <<<'[{' || status=$?
+    if (( status == 0 || status >= 128 )) || [[ -s "$scratch/stdout" ]]; then
+        echo "Expected a clean decode error with no verdicts, got status $status" >&2
         exit 1
     fi
 done

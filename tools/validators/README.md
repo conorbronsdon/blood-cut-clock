@@ -12,7 +12,7 @@ blood build -o check
 ./check < cases.json
 ```
 
-The fixtures deliberately include invalid plans. From the parent directory `bash verify.sh` builds all five tools in a scratch directory, compares the 41 verdicts to checked-in expectations, and checks empty and malformed batches. Pass a single tool name to check one package.
+The fixtures deliberately include invalid plans. From the parent directory `bash verify.sh` builds all five tools in a scratch directory, compares the 63 verdicts to checked-in expectations, and checks empty and malformed batches. Pass a single tool name to check one package.
 
 ## Input contracts
 

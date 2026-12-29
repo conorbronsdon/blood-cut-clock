@@ -9,3 +9,7 @@ invalid plan
 overlap or out of order at 1
 invalid plan
 too fast at 0
+ok
+invalid plan
+invalid plan
+cue count mismatch
