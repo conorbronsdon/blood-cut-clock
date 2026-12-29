@@ -198,5 +198,13 @@ class CutClock(unittest.TestCase):
             ({"den": 0}, "invalid clock"),
         ]:
             with self.subTest(fields=fields):
-                self.assertEqual(run([{**self.case, **fields}]), [reason])
+                batch = [{**self.case, **fields}]
+                self.assertEqual(run(batch), [reason])
+                proc = self.invoke(json.dumps(batch), "--strict", "--json")
+                self.assertEqual(proc.returncode, 2)
+                self.assertEqual(proc.stderr, "")
+                self.assertEqual(
+                    json.loads(proc.stdout),
+                    {"version": 1, "plan": 0, "code": reason.replace(" ", "_"), "row": -1},
+                )
         self.assertEqual(run([]), ["empty batch"])

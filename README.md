@@ -83,7 +83,7 @@ Send a nonempty JSON array of trusted plans on stdin. Use an empty cuts array fo
 
 Round each absolute sample boundary to the nearest integer, with exact halves rounded up. Rounding the lengths individually can accumulate drift. The checker rejects clocks without room for one more full block of 48000 × den samples in signed arithmetic.
 
-The CLI prints one verdict per decoded plan in input order, stopping at its first discrepancy. Row indices start at zero. An empty batch prints `empty batch`. A decode error fails the batch. The entire input must fit in memory.
+The CLI prints one verdict per decoded plan in input order, stopping at its first discrepancy. Row indices start at zero. By default an empty batch prints `empty batch` on stdout. A decode error fails the batch. See [CI and JSON diagnostics](#ci-and-json-diagnostics) for flag behavior. The entire input must fit in memory.
 
 This checks timing geometry only. It cannot verify which frames were actually cut, detect missing captions outside the supplied plans, measure playback sync or approve a release.
 
