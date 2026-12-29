@@ -38,7 +38,7 @@ Plans go to `cut-clock --strict --json` in batches capped at 64 plans and 4 MiB,
 | ---: | --- |
 | 0 | Every caption is `ok` |
 | 1 | Complete report with at least one non-`ok` code, including invalid timelines |
-| 2 | Input or native failure: nothing on stdout, reason on stderr |
+| 2 | Input or native failure before a report, or an internal or output error |
 
 ## Fail-closed rules
 
@@ -54,12 +54,12 @@ The whole run fails, with no partial results, if native output has any of these 
 - Non-empty stderr.
 - An exit status that differs from the worst code.
 
-Timeouts and spawn errors fail the run too.
+Timeouts and spawn errors fail the run too. The adapter prepares the whole report before writing to stdout. A broken output stream can truncate a write. Accept a result only with a complete JSON report and exit status 0 or 1. Only 0 means the episode passed.
 
 ## Test
 
 ```sh
-python3 -I -m unittest discover -s tools/episode
+bash verify.sh
 ```
 
 The tests include planted failures, fail-closed parsing cases and runs against the real built binary. A missing binary is a test error, not a skip. Build it first.

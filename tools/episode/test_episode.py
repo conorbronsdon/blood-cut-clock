@@ -1,4 +1,5 @@
 import copy
+import io
 import json
 import subprocess
 import sys
@@ -84,6 +85,9 @@ class Rejects(unittest.TestCase):
             e = make()
             e['expected_ids'][0] = bad
             self.fails(e, 'malformed', ['expected_ids'])
+            e = make()
+            e['captions'][0]['id'] = bad
+            self.fails(e, 'malformed', ['captions[0]'])
 
     def test_bad_numbers(self):
         for bad in [True, 1.0, 2 ** 63, -2 ** 63 - 1, float('nan'), float('inf'), '7']:
@@ -147,6 +151,7 @@ class NativeParsing(unittest.TestCase):
         self.fails(good + line(2), 'native_count')
         self.fails(good, 'native_stderr', err=b'x')
         self.fails(good, 'native_status', rc=1)
+        self.fails(good, 'native_status', rc=-9)
         self.fails(line(0) + line(1, 'audio_mismatch', 0), 'native_status', rc=0)
         self.fails(line(0) + line(0), 'native_malformed')
         self.fails(line(0) + line(1, 'bogus'), 'native_inconsistent')
@@ -198,11 +203,31 @@ class NativeParsing(unittest.TestCase):
         with mock.patch.object(ep, 'MAX_BATCH', 1), self.assertRaisesRegex(ep.EpisodeError, 'native_truncated'):
             ep.check_episode(make(), run=native)
 
+    @mock.patch.object(ep, 'NATIVE', Path(__file__))
     def test_timeout_and_launch_failure(self):
         for error in (subprocess.TimeoutExpired('cut-clock', 30), OSError()):
             with mock.patch.object(subprocess, 'run', side_effect=error), self.assertRaisesRegex(
                     ep.EpisodeError, 'native_failed'):
                 ep.check_episode(make())
+
+    def test_missing_or_external_executable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / 'repo'
+            root.mkdir()
+            external = Path(tmp) / 'other'
+            external.touch()
+            with mock.patch.object(ep, 'ROOT', root):
+                for path in (root / 'missing', external):
+                    with mock.patch.object(ep, 'NATIVE', path), self.assertRaisesRegex(
+                            ep.EpisodeError, 'native_unavailable'):
+                        ep._run_native(b'[]')
+
+    def test_unexpected_error_never_looks_like_a_report(self):
+        with mock.patch.object(ep, 'check_episode', side_effect=RuntimeError()), \
+                mock.patch.object(sys, 'stdout', io.StringIO()) as stdout, \
+                mock.patch.object(sys, 'stderr', io.StringIO()):
+            self.assertEqual(ep.main([str(HERE / 'example.json')]), 2)
+            self.assertEqual(stdout.getvalue(), '')
 
     def test_wrong_count_discards_everything(self):
         with self.assertRaises(ep.EpisodeError):
@@ -267,6 +292,18 @@ class RealNative(unittest.TestCase):
         proc = self.cli('{' + q('frames') + ':1,' + q('frames') + ':1}')
         self.assertEqual((proc.returncode, proc.stdout), (2, ''))
         self.assertTrue(proc.stderr)
+
+    def test_stdin_and_invalid_bytes(self):
+        def invoke(data):
+            return subprocess.run([sys.executable, '-I', str(HERE / 'episode.py'), '-'],
+                                  input=data, capture_output=True, timeout=60, check=False)
+        sample = (HERE / 'example.json').read_bytes()
+        good = invoke(sample)
+        self.assertEqual(good.returncode, 0, good.stderr)
+        self.assertTrue(json.loads(good.stdout)['ok'])
+        for invalid in (b'\xff', b'\xef\xbb\xbf' + sample, sample + b' ' * ep.MAX_INPUT):
+            proc = invoke(invalid)
+            self.assertEqual((proc.returncode, proc.stdout), (2, b''))
 
 
 if __name__ == '__main__':

@@ -113,8 +113,10 @@ def build_plans(episode):
     if bad:
         raise EpisodeError('malformed', bad)
     expected, captions = episode['expected_ids'], episode['captions']
-    if not 0 < len(expected) <= MAX_IDS or len(captions) > MAX_IDS:
+    if not 0 < len(expected) <= MAX_IDS:
         raise EpisodeError('malformed', ['expected_ids'])
+    if len(captions) > MAX_IDS:
+        raise EpisodeError('malformed', ['captions'])
     bad = [] if all(_id(i) for i in expected) else ['expected_ids']
     bad += _bad_rows('cuts', episode['cuts'], _span)
     bad += _bad_rows('audio', episode['audio'], lambda r: _row(r, 'adjustment'))
@@ -257,12 +259,16 @@ def main(argv):
         return 2
     try:
         results = check_episode(load_path(argv[0]))
+        ok = all(r['code'] == 'ok' for r in results)
+        report = json.dumps({'ok': ok, 'results': results}) + '\n'
+        sys.stdout.write(report)
+        sys.stdout.flush()
     except (OSError, ValueError) as e:
         sys.stderr.write(str(e) + '\n')
         return 2
-    ok = all(r['code'] == 'ok' for r in results)
-    json.dump({'ok': ok, 'results': results}, sys.stdout)
-    print()
+    except Exception:  # noqa: BLE001 - status 1 is reserved for complete reports
+        sys.stderr.write('episode verification failed\n')
+        return 2
     return 0 if ok else 1
 
 

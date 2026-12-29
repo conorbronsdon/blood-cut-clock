@@ -11,3 +11,4 @@ blood test
 blood build -o cut-clock
 ./cut-clock < example.json | diff -u example.txt -
 python3 -m unittest -v test_clock
+(cd tools/episode && python3 -m unittest -v test_episode)
