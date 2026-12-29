@@ -1,0 +1,33 @@
+namespace podcastcheck
+
+@derive(std.Json)
+priv struct Plan {
+    duration_ms: i64
+    feed_duration_ms: i64
+    tolerance_ms: i64
+    enclosure_bytes: i64
+    actual_bytes: i64
+    last_chapter_ms: i64
+    last_transcript_end_ms: i64
+}
+
+priv fn check(p: Plan) -> str {
+    if p.duration_ms < 1 || p.feed_duration_ms < 1 || p.tolerance_ms < 0 || p.tolerance_ms > 1000 { return "invalid duration" }
+    if p.enclosure_bytes < 1 || p.enclosure_bytes != p.actual_bytes { return "enclosure mismatch" }
+    if p.duration_ms - p.feed_duration_ms > p.tolerance_ms || p.feed_duration_ms - p.duration_ms > p.tolerance_ms { return "duration mismatch" }
+    if p.last_chapter_ms < 0 || p.last_chapter_ms >= p.duration_ms { return "invalid chapter" }
+    if p.last_transcript_end_ms < 1 || p.last_transcript_end_ms > p.duration_ms { return "invalid transcript" }
+    return "ok"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let buf = std.bytes.Bytes.new()
+    while std.sys.Stdio.read_in(mut buf)? > 0 {}
+    let text = buf.to_str()?
+    let plans: Vec<Plan> = std.json.decode(text)?
+    if plans.len() == 0 { std.sys.Stdio.write_out("empty batch\n")? }
+    for plan in plans {
+        let verdict = check(plan)
+        std.sys.Stdio.write_out("${verdict}\n")?
+    }
+}
