@@ -63,9 +63,48 @@ The CLI prints one verdict per decoded plan in input order, stopping at its firs
 
 This checks timing geometry only. It cannot verify which frames were actually cut, detect missing captions outside the supplied plans, measure playback sync or approve a release.
 
+## Check audio joins and captions
+
+A plan often splits the sound where the camera changes, though the sound itself continues. Use `joins` to check that those pieces still touch, and that captions stay in order inside their section.
+
+```sh
+./cut-clock joins < joins.json
+```
+
+```text
+ok
+gap at 2
+caption mismatch at 1
+```
+
+Each plan in [joins.json](joins.json) places three four-frame pieces at 30000/1001 fps. The second plan rounds each length separately, so its middle piece is 6406 samples instead of 6407 and stops one sample short. To avoid this, round both ends of a piece and subtract. The third plan starts a caption 1 ms before the previous one ends.
+
+Send a nonempty JSON array of plans. Every plan needs all three arrays. Any of them may be empty, but not both pieces and cues.
+
+| Field | Meaning |
+| --- | --- |
+| pieces | Placed sound on one track, in order. Each row gives at and len in 48 kHz samples. Set joined to true if the sound continues straight from the previous row, so at must equal the previous at plus len. The first row must be false |
+| sections | Spans in whole milliseconds with start and end. The end is excluded. Their order and any overlap are not checked |
+| cues | Caption spans in whole milliseconds. Each must be nonempty, start at or after the previous end and fit inside one section |
+
+Each plan prints one line with its first problem. Pieces are checked first, then sections, then cues. Rows start at zero.
+
+| Line | Meaning |
+| --- | --- |
+| ok | No problem found |
+| gap at K, overlap at K | Joined piece K starts after or before the previous piece ends |
+| caption mismatch at K | Cue K is empty, too early or not inside one section |
+| invalid pieces at K | Negative at, len below 1, a joined first row, or an end past the signed 64-bit limit |
+| invalid sections at K | Negative start, or an end that is not after the start |
+| empty plan | No pieces and no cues |
+
+As above, exit 0 only means the batch was processed. Require one `ok` line per plan. An empty batch prints `empty batch`. Unknown arguments print usage and exit 2.
+
+This checks the numbers you send, not the media. It cannot tell whether a row should have been marked joined, and it ignores gaps and overlaps at rows that are not. Pieces placed end to end can all touch and still drift from the picture. A caption can also move into free space without being noticed. This is a correctness check and makes no claim about speed.
+
 ## Verify
 
-Run `bash verify.sh` with Python 3.12 available. It checks and lints Blood, runs native tests, builds the CLI, compares the example output and runs the Python standard-library suite. The independent oracle enumerates surviving frames and uses exact fractions across six rates. Negative controls move individual frames or samples and change offsets, adjustments, counts and cut boundaries.
+Run `bash verify.sh` with Python 3.12 available. It checks and lints Blood, runs native tests, builds the CLI, compares the output of both examples and runs the Python standard-library suite. The independent oracle enumerates surviving frames and uses exact fractions across six rates. Negative controls move individual frames or samples and change offsets, adjustments, counts and cut boundaries. For joins, the tests predict each verdict from exact frame positions at the same six rates, then move single samples and captions by 1 ms.
 
 The [GitHub Actions workflow](.github/workflows/verify.yml) calls the same script on pull requests and pushes to `main`. It checks the Blood archive against a pinned SHA-256 before extraction.
 
