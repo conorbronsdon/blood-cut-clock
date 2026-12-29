@@ -42,7 +42,31 @@ Both plans in [example.json](example.json) remove frame 2 from a seven-frame vid
 
 The second plan starts one sample late. Rounding the length of each span independently misses the extra sample. Round the endpoints on the output clock instead.
 
-**Check the output as well as the exit code.** A successful exit means the checker processed the batch. Require exactly one `ok` line per input plan before accepting the mapping. [See a shell example](docs/setup.md#check-a-batch).
+**Use `--strict` to gate a build.** By default a successful exit means the checker processed the batch, even if a mapping is wrong. [See a shell example](docs/setup.md#check-a-batch).
+
+## CI and JSON diagnostics
+
+```sh
+./cut-clock --strict --json < example.json
+```
+
+```jsonl
+{"version":1,"plan":0,"code":"ok","row":-1}
+{"version":1,"plan":1,"code":"audio_mismatch","row":1}
+```
+
+This example deliberately exits with status 1. The flags work independently.
+
+- `--strict` exits 0 for a valid nonempty batch, 1 for mapping errors and 2 for invalid timelines or an empty batch. All decoded plans run in order and the highest status wins.
+- `--json` prints one JSON object per plan. It changes only the output format. An empty batch has no records and prints `empty batch` to stderr instead. An unknown argument, malformed UTF-8 or a decoding failure exits 2 in either format without printing any plan records.
+
+Version 1 uses zero-based plan and row indices. A row of -1 means the verdict applies to the entire plan. A missing or extra row points to the first missing or unexpected position.
+
+| Status in strict mode | Codes |
+| --- | --- |
+| 0 | `ok` |
+| 1 | `audio_mismatch`, `caption_mismatch`, `missing_audio`, `extra_audio`, `missing_fragment`, `extra_fragment` |
+| 2 | `invalid_clock`, `clock_overflow`, `invalid_caption`, `invalid_cuts`, `empty_timeline` |
 
 ## Input and output
 
@@ -59,7 +83,7 @@ Send a nonempty JSON array of trusted plans on stdin. Use an empty cuts array fo
 
 Round each absolute sample boundary to the nearest integer, with exact halves rounded up. Rounding the lengths individually can accumulate drift. The checker rejects clocks without room for one more full block of 48000 × den samples in signed arithmetic.
 
-The CLI prints one verdict per decoded plan in input order, stopping at its first discrepancy. Row indices start at zero. An empty batch prints `empty batch`. A decode error fails the batch. The entire input must fit in memory.
+The CLI prints one verdict per decoded plan in input order, stopping at its first discrepancy. Row indices start at zero. By default an empty batch prints `empty batch` on stdout. A decode error fails the batch. See [CI and JSON diagnostics](#ci-and-json-diagnostics) for flag behavior. The entire input must fit in memory.
 
 This checks timing geometry only. It cannot verify which frames were actually cut, detect missing captions outside the supplied plans, measure playback sync or approve a release.
 
@@ -98,7 +122,7 @@ Each plan prints one line with its first problem. Pieces are checked first, then
 | invalid sections at K | Negative start, or an end that is not after the start |
 | empty plan | No pieces and no cues |
 
-As above, exit 0 only means the batch was processed. Require one `ok` line per plan. An empty batch prints `empty batch`. Unknown arguments print usage and exit 2.
+Exit 0 only means the batch was processed. Require one `ok` line per plan. An empty batch prints `empty batch`. Input that cannot be decoded exits 2 without printing any verdicts. `joins` does not support `--strict` or `--json` yet. Using them together prints usage and exits 2.
 
 This checks the numbers you send, not the media. It cannot tell whether a row should have been marked joined, and it ignores gaps and overlaps at rows that are not. Pieces placed end to end can all touch and still drift from the picture. A caption can also move into free space without being noticed. This is a correctness check and makes no claim about speed.
 

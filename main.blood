@@ -46,21 +46,44 @@ priv fn sample(frame: i64, num: i64, den: i64) -> i64 {
     return whole * ticks + (rest * ticks + num / 2) / num
 }
 
-priv fn check(p: Plan) -> str {
+priv struct Verdict {
+    code: str
+    message: str
+    row: i64
+    status: u8
+}
+
+@derive(std.Json)
+priv struct Diagnostic {
+    version: i64
+    plan: u64
+    code: str
+    row: i64
+}
+
+priv fn invalid(code: str, message: str) -> Verdict {
+    return Verdict { code: code.clone(), message: message.clone(), row: -1, status: 2 }
+}
+
+priv fn mismatch(code: str, message: str, row: u64) -> Verdict {
+    return Verdict { code: code.clone(), message: message.clone(), row: row.to_i64(), status: 1 }
+}
+
+priv fn check(p: Plan) -> Verdict {
     if p.frames <= 0 || p.num < 1 || p.num > 60000 || p.den < 1 || p.den > 1001 || p.num > 48000 * p.den {
-        return "invalid clock"
+        return invalid("invalid_clock", "invalid clock")
     }
     // Leave one whole block for the rounded remainder.
     if p.frames / p.num >= 9223372036854775807 / (48000 * p.den) {
-        return "clock overflow"
+        return invalid("clock_overflow", "clock overflow")
     }
     if !inside(p.caption, p.frames) {
-        return "invalid caption"
+        return invalid("invalid_caption", "invalid caption")
     }
     let cursor: i64 = 0
     for cut in p.cuts {
         if !inside(cut, p.frames) || cut.start < cursor {
-            return "invalid cuts"
+            return invalid("invalid_cuts", "invalid cuts")
         }
         cursor = cut.end
     }
@@ -78,7 +101,7 @@ priv fn check(p: Plan) -> str {
         if src < stop {
             let next = dst + (stop - src)
             if j >= p.audio.len() {
-                return "missing audio"
+                return mismatch("missing_audio", "missing audio", j)
             }
             let a = sample(src, p.num, p.den)
             let b = sample(stop, p.num, p.den)
@@ -86,7 +109,7 @@ priv fn check(p: Plan) -> str {
             let y = sample(next, p.num, p.den)
             let audio = p.audio[j]
             if !matches(audio.source, a, b) || !matches(audio.result, x, y) || audio.adjustment != (y - x) - (b - a) {
-                return "audio mismatch at ${j}"
+                return mismatch("audio_mismatch", "audio mismatch at ${j}", j)
             }
             j += 1
             let lo = src
@@ -95,11 +118,11 @@ priv fn check(p: Plan) -> str {
             if p.caption.end < hi { hi = p.caption.end }
             if lo < hi {
                 if k >= p.fragments.len() {
-                    return "missing fragment"
+                    return mismatch("missing_fragment", "missing fragment", k)
                 }
                 let f = p.fragments[k]
                 if !matches(f.source, lo, hi) || !matches(f.result, dst + (lo - src), dst + (hi - src)) || f.offset != lo - p.caption.start {
-                    return "caption mismatch at ${k}"
+                    return mismatch("caption_mismatch", "caption mismatch at ${k}", k)
                 }
                 k += 1
             }
@@ -109,10 +132,10 @@ priv fn check(p: Plan) -> str {
         src = p.cuts[i].end
         i += 1
     }
-    if dst == 0 { return "empty timeline" }
-    if j != p.audio.len() { return "extra audio" }
-    if k != p.fragments.len() { return "extra fragment" }
-    return "ok"
+    if dst == 0 { return invalid("empty_timeline", "empty timeline") }
+    if j != p.audio.len() { return mismatch("extra_audio", "extra audio", j) }
+    if k != p.fragments.len() { return mismatch("extra_fragment", "extra fragment", k) }
+    return Verdict { code: "ok", message: "ok", row: -1, status: 0 }
 }
 
 @derive(Copy, std.Json)
@@ -166,18 +189,40 @@ priv fn check_joins(p: JoinPlan) -> str {
     return "ok"
 }
 
-pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let strict = false
+    let json = false
     let args = std.os.args()
+    // joins has text output only, so it takes no flags.
     let joins = args.len() == 1 && args[0] == "joins"
-    if args.len() > 0 && !joins {
-        std.sys.Stdio.eprintln("usage: cut-clock [joins] < plans.json")
-        return 2
+    for arg in args {
+        if joins { break }
+        if arg == "--strict" {
+            strict = true
+        } else if arg == "--json" {
+            json = true
+        } else {
+            std.sys.Stdio.eprintln("usage: cut-clock [--strict] [--json] < plans.json, or cut-clock joins < plans.json")
+            return 2
+        }
     }
+
     let buf = std.bytes.Bytes.new()
     while std.sys.Stdio.read_in(mut buf)? > 0 {}
-    let text = buf.to_str()?
     if joins {
-        let plans: Vec<JoinPlan> = std.json.decode(text)?
+        let plans: Vec<JoinPlan> = try {
+            let text = buf.to_str()?
+            std.json.decode(text)?
+        } catch {
+            std.Malformed { .. } => {
+                std.sys.Stdio.eprintln("invalid UTF-8")
+                return 2
+            }
+            std.json.Bad { .. } => {
+                std.sys.Stdio.eprintln("invalid plan JSON")
+                return 2
+            }
+        }
         if plans.len() == 0 { std.sys.Stdio.write_out("empty batch\n")? }
         for plan in plans {
             let verdict = check_joins(plan)
@@ -185,11 +230,42 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError
         }
         return 0
     }
-    let plans: Vec<Plan> = std.json.decode(text)?
-    if plans.len() == 0 { std.sys.Stdio.write_out("empty batch\n")? }
+    let plans: Vec<Plan> = try {
+        let text = buf.to_str()?
+        std.json.decode(text)?
+    } catch {
+        std.Malformed { .. } => {
+            std.sys.Stdio.eprintln("invalid UTF-8")
+            return 2
+        }
+        std.json.Bad { .. } => {
+            std.sys.Stdio.eprintln("invalid plan JSON")
+            return 2
+        }
+    }
+    if plans.len() == 0 {
+        if json {
+            std.sys.Stdio.eprintln("empty batch")
+        } else {
+            std.sys.Stdio.write_out("empty batch\n")?
+        }
+        if strict { return 2 }
+        return 0
+    }
+
+    let index: u64 = 0
+    let status: u8 = 0
     for plan in plans {
         let verdict = check(plan)
-        std.sys.Stdio.write_out("${verdict}\n")?
+        let line = verdict.message
+        if json {
+            line = std.json.encode(Diagnostic {
+                version: 1, plan: index, code: verdict.code, row: verdict.row
+            })
+        }
+        std.sys.Stdio.write_out("${line}\n")?
+        if strict && verdict.status > status { status = verdict.status }
+        index += 1
     }
-    return 0
+    return status
 }

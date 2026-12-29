@@ -19,6 +19,8 @@ Stop if verification failed. Check that `blood --version` shows 0.0.20 and `clan
 
 ## Check a batch
 
+For a build step, run `./cut-clock --strict < plans.json`. Add `--json` to collect [structured diagnostics](../README.md#ci-and-json-diagnostics). The intentional error in example.json produces exit status 1.
+
 This example requires the number of input plans to match the number of verdicts. It fails if the checker exits unsuccessfully or if any plan has a mismatch. It uses Python only to handle the batch and process status.
 
 ```bash

@@ -238,10 +238,17 @@ class Joins(unittest.TestCase):
         ]:
             with self.subTest(bad=bad):
                 proc = call(bad, "joins")
-                self.assertEqual((proc.returncode, proc.stdout), (1, ""))
+                self.assertEqual((proc.returncode, proc.stdout), (2, ""))
+                self.assertTrue(proc.stderr)
 
     def test_unknown_arguments(self):
-        for args in [["join"], ["joins", "--strict"], [""]]:
+        for args in [
+            ["join"],
+            ["joins", "--strict"],
+            ["--json", "joins"],
+            ["joins", "joins"],
+            [""],
+        ]:
             with self.subTest(args=args):
                 proc = call("[]", *args)
                 self.assertEqual((proc.returncode, proc.stdout), (2, ""))
