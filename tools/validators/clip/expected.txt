@@ -1,0 +1,10 @@
+ok
+invalid clip
+duration mismatch
+invalid source cue
+cue mismatch
+cue mismatch
+invalid source cue
+ok
+invalid clip
+invalid clip

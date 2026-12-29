@@ -1,0 +1,5 @@
+Package {
+    name: "sponsorschedule"
+    version: "0.0.1"
+    entry: "sponsorschedule.main"
+}

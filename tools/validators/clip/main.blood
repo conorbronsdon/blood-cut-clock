@@ -1,0 +1,33 @@
+namespace clipcheck
+
+@derive(std.Json)
+priv struct Plan {
+    duration_ms: i64
+    start: i64
+    end: i64
+    clip_ms: i64
+    cue_start: i64
+    cue_end: i64
+    mapped_start: i64
+    mapped_end: i64
+}
+
+priv fn check(p: Plan) -> str {
+    if p.duration_ms < 1 || p.start < 0 || p.end <= p.start || p.end > p.duration_ms { return "invalid clip" }
+    if p.clip_ms != p.end - p.start { return "duration mismatch" }
+    if p.cue_start < p.start || p.cue_end > p.end || p.cue_start >= p.cue_end { return "invalid source cue" }
+    if p.mapped_start != p.cue_start - p.start || p.mapped_end != p.cue_end - p.start { return "cue mismatch" }
+    return "ok"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let buf = std.bytes.Bytes.new()
+    while std.sys.Stdio.read_in(mut buf)? > 0 {}
+    let text = buf.to_str()?
+    let plans: Vec<Plan> = std.json.decode(text)?
+    if plans.len() == 0 { std.sys.Stdio.write_out("empty batch\n")? }
+    for plan in plans {
+        let verdict = check(plan)
+        std.sys.Stdio.write_out("${verdict}\n")?
+    }
+}
