@@ -29,3 +29,7 @@ try {
     if ($actual -ne [IO.Path]::GetFullPath($fixture)) { throw 'Unexpected test directory' }
     Remove-Item -LiteralPath $actual -Recurse -Force
 }
+
+# The last child deliberately fails. Do not leak its exit code to the CI shell.
+Write-Host 'All harness controls passed'
+exit 0
