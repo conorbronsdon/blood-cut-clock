@@ -42,7 +42,31 @@ Both plans in [example.json](example.json) remove frame 2 from a seven-frame vid
 
 The second plan starts one sample late. Rounding the length of each span independently misses the extra sample. Round the endpoints on the output clock instead.
 
-**Check the output as well as the exit code.** A successful exit means the checker processed the batch. Require exactly one `ok` line per input plan before accepting the mapping. [See a shell example](docs/setup.md#check-a-batch).
+**Use `--strict` to gate a build.** By default a successful exit means the checker processed the batch, even if a mapping is wrong. [See a shell example](docs/setup.md#check-a-batch).
+
+## CI and JSON diagnostics
+
+```sh
+./cut-clock --strict --json < example.json
+```
+
+```jsonl
+{"version":1,"plan":0,"code":"ok","row":-1}
+{"version":1,"plan":1,"code":"audio_mismatch","row":1}
+```
+
+This example deliberately exits with status 1. The flags work independently.
+
+- `--strict` exits 0 for a valid nonempty batch, 1 for mapping errors and 2 for invalid timelines or an empty batch. All decoded plans run in order and the highest status wins.
+- `--json` prints one JSON object per plan. It changes only the output format. An empty batch has no records and prints `empty batch` to stderr instead. An unknown argument, malformed UTF-8 or a decoding failure exits 2 in either format without printing any plan records.
+
+Version 1 uses zero-based plan and row indices. A row of -1 means the verdict applies to the entire plan. A missing or extra row points to the first missing or unexpected position.
+
+| Status in strict mode | Codes |
+| --- | --- |
+| 0 | `ok` |
+| 1 | `audio_mismatch`, `caption_mismatch`, `missing_audio`, `extra_audio`, `missing_fragment`, `extra_fragment` |
+| 2 | `invalid_clock`, `clock_overflow`, `invalid_caption`, `invalid_cuts`, `empty_timeline` |
 
 ## Input and output
 
