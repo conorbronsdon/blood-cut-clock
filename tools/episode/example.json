@@ -1,0 +1,92 @@
+{
+  "frames": 7,
+  "num": 30000,
+  "den": 1001,
+  "cuts": [
+    {
+      "start": 2,
+      "end": 3
+    }
+  ],
+  "audio": [
+    {
+      "source": {
+        "start": 0,
+        "end": 3203
+      },
+      "result": {
+        "start": 0,
+        "end": 3203
+      },
+      "adjustment": 0
+    },
+    {
+      "source": {
+        "start": 4805,
+        "end": 11211
+      },
+      "result": {
+        "start": 3203,
+        "end": 9610
+      },
+      "adjustment": 1
+    }
+  ],
+  "expected_ids": [
+    "cap-b",
+    "cap-a"
+  ],
+  "captions": [
+    {
+      "id": "cap-a",
+      "caption": {
+        "start": 1,
+        "end": 6
+      },
+      "fragments": [
+        {
+          "source": {
+            "start": 1,
+            "end": 2
+          },
+          "result": {
+            "start": 1,
+            "end": 2
+          },
+          "offset": 0
+        },
+        {
+          "source": {
+            "start": 3,
+            "end": 6
+          },
+          "result": {
+            "start": 2,
+            "end": 5
+          },
+          "offset": 2
+        }
+      ]
+    },
+    {
+      "id": "cap-b",
+      "caption": {
+        "start": 3,
+        "end": 5
+      },
+      "fragments": [
+        {
+          "source": {
+            "start": 3,
+            "end": 5
+          },
+          "result": {
+            "start": 2,
+            "end": 4
+          },
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}
