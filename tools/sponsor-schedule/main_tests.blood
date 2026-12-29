@@ -1,0 +1,20 @@
+namespace sponsorschedule
+
+test "reads can touch without overlapping" {
+    let a = Read { id: 1, start: 10, end: 20 }
+    let b = Read { id: 2, start: 20, end: 30 }
+    assert !overlaps(a, b)
+    assert !overlaps(b, a)
+    assert gap(a, b) == 0
+    assert gap(b, a) == 0
+}
+
+test "one millisecond is significant in either input order" {
+    let a = Read { id: 1, start: 10, end: 20 }
+    let b = Read { id: 2, start: 21, end: 30 }
+    let c = Read { id: 3, start: 19, end: 25 }
+    assert gap(a, b) == 1
+    assert gap(b, a) == 1
+    assert overlaps(a, c)
+    assert overlaps(c, a)
+}

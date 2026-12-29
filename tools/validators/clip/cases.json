@@ -1,0 +1,12 @@
+[
+  {"duration_ms": 6000, "start": 1500, "end": 5000, "clip_ms": 3500, "cue_start": 2000, "cue_end": 4700, "mapped_start": 500, "mapped_end": 3200},
+  {"duration_ms": 6000, "start": 1500, "end": 6001, "clip_ms": 3500, "cue_start": 2000, "cue_end": 4700, "mapped_start": 500, "mapped_end": 3200},
+  {"duration_ms": 6000, "start": 1500, "end": 5000, "clip_ms": 3499, "cue_start": 2000, "cue_end": 4700, "mapped_start": 500, "mapped_end": 3200},
+  {"duration_ms": 6000, "start": 1500, "end": 5000, "clip_ms": 3500, "cue_start": 1499, "cue_end": 4700, "mapped_start": 500, "mapped_end": 3200},
+  {"duration_ms": 6000, "start": 1500, "end": 5000, "clip_ms": 3500, "cue_start": 2000, "cue_end": 4700, "mapped_start": 500, "mapped_end": 3201},
+  {"duration_ms": 6000, "start": 1500, "end": 5000, "clip_ms": 3500, "cue_start": 2000, "cue_end": 4700, "mapped_start": 499, "mapped_end": 3200},
+  {"duration_ms": 6000, "start": 1500, "end": 5000, "clip_ms": 3500, "cue_start": 2000, "cue_end": 2000, "mapped_start": 500, "mapped_end": 3200},
+  {"duration_ms": 6000, "start": 0, "end": 6000, "clip_ms": 6000, "cue_start": 0, "cue_end": 6000, "mapped_start": 0, "mapped_end": 6000},
+  {"duration_ms": 6000, "start": -1, "end": 5000, "clip_ms": 3500, "cue_start": 2000, "cue_end": 4700, "mapped_start": 500, "mapped_end": 3200},
+  {"duration_ms": 0, "start": 1500, "end": 5000, "clip_ms": 3500, "cue_start": 2000, "cue_end": 4700, "mapped_start": 500, "mapped_end": 3200}
+]

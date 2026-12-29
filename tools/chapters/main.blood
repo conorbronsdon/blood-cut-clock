@@ -1,0 +1,87 @@
+namespace chapters
+
+@derive(Copy, std.Json)
+priv struct Cut {
+    start: i64
+    end: i64
+}
+
+@derive(Copy, std.Json)
+priv struct Insert {
+    at: i64
+    length: i64
+}
+
+@derive(std.Json)
+priv struct Timeline {
+    duration: i64
+    chapters: Vec<i64>
+    inserts: Vec<Insert>
+    cuts: Vec<Cut>
+}
+
+priv fn can_extend(duration: i64, length: i64) -> bool {
+    return duration > 0 && length > 0 && length <= 9223372036854775807 - duration
+}
+
+// All coordinates refer to the source. Check the total before emitting rows.
+priv fn duration_after(t: Timeline) -> i64 {
+    if t.duration < 1 || t.chapters.len() == 0 { return -1 }
+    let end: i64 = 0
+    let duration = t.duration
+    for c in t.cuts {
+        if c.start < end || c.end <= c.start || c.end > t.duration { return -1 }
+        duration -= c.end - c.start
+        end = c.end
+    }
+    if duration == 0 { return -1 }
+    let previous: i64 = 0
+    let i: u64 = 0
+    for ad in t.inserts {
+        if ad.at < previous || ad.at > t.duration { return -1 }
+        while i < t.cuts.len() && t.cuts[i].end <= ad.at { i += 1 }
+        if i < t.cuts.len() && t.cuts[i].start < ad.at { return -1 }
+        if !can_extend(duration, ad.length) { return -1 }
+        duration += ad.length
+        previous = ad.at
+    }
+    previous = -1
+    for point in t.chapters {
+        if point <= previous || point >= t.duration { return -1 }
+        previous = point
+    }
+    return duration
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let input = std.bytes.Bytes.new()
+    while std.sys.Stdio.read_in(mut input)? > 0 {}
+    let text = input.to_str()?
+    let t: Timeline = std.json.decode(text)?
+    let duration = duration_after(t)
+    if duration < 0 {
+        std.sys.Stdio.write_out("invalid timeline\n")?
+    } else {
+        std.sys.Stdio.write_out("duration ${duration}\n")?
+        let i: u64 = 0
+        let j: u64 = 0
+        let removed: i64 = 0
+        let added: i64 = 0
+        for point in t.chapters {
+            while i < t.cuts.len() && t.cuts[i].end <= point {
+                removed += t.cuts[i].end - t.cuts[i].start
+                i += 1
+            }
+            while j < t.inserts.len() && t.inserts[j].at <= point {
+                added += t.inserts[j].length
+                j += 1
+            }
+            if i < t.cuts.len() && t.cuts[i].start <= point {
+                std.sys.Stdio.write_out("removed ${point}\n")?
+            } else {
+                let mapped = point - removed + added
+                std.sys.Stdio.write_out("chapter ${point} ${mapped}\n")?
+            }
+        }
+    }
+}
