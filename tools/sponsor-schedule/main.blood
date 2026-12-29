@@ -1,0 +1,151 @@
+namespace sponsorschedule
+
+@derive(Copy, std.Json)
+priv struct Read {
+    id: i64
+    start: i64
+    end: i64
+}
+
+@derive(std.Json)
+priv struct Plan {
+    duration_ms: i64
+    window_start: i64
+    window_end: i64
+    min_ms: i64
+    max_ms: i64
+    min_gap_ms: i64
+    expected: Vec<i64>
+    reads: Vec<Read>
+}
+
+priv fn has_id(ids: Vec<i64>, id: i64) -> bool {
+    let i: u64 = 0
+    while i < ids.len() {
+        if ids[i] == id { return true }
+        i = i + 1
+    }
+    return false
+}
+
+priv fn read_has_id(reads: Vec<Read>, id: i64) -> bool {
+    let i: u64 = 0
+    while i < reads.len() {
+        if reads[i].id == id { return true }
+        i = i + 1
+    }
+    return false
+}
+
+priv fn dup_expected(ids: Vec<i64>) -> bool {
+    let i: u64 = 0
+    while i < ids.len() {
+        let j: u64 = i + 1
+        while j < ids.len() {
+            if ids[i] == ids[j] { return true }
+            j = j + 1
+        }
+        i = i + 1
+    }
+    return false
+}
+
+priv fn overlaps(a: Read, b: Read) -> bool {
+    return a.start < b.end && b.start < a.end
+}
+
+// Only called after every read is inside the window, so subtraction cannot overflow.
+priv fn gap(a: Read, b: Read) -> i64 {
+    if a.start <= b.start { return b.start - a.end }
+    return a.start - b.end
+}
+
+priv fn check(p: Plan) -> str {
+    if p.duration_ms < 1 || p.duration_ms > 86400000 || p.window_start < 0 || p.window_end <= p.window_start || p.window_end > p.duration_ms { return "invalid policy" }
+    if p.min_ms < 1 || p.max_ms < p.min_ms || p.min_gap_ms < 0 || p.min_gap_ms > p.duration_ms { return "invalid policy" }
+    if p.expected.len() == 0 || p.expected.len() > 64 || p.reads.len() > 64 { return "invalid policy" }
+    if dup_expected(p.expected) { return "invalid policy" }
+
+    // 1. duplicate observed ids
+    let j: u64 = 1
+    while j < p.reads.len() {
+        let i: u64 = 0
+        while i < j {
+            if p.reads[i].id == p.reads[j].id {
+                let id = p.reads[j].id
+                return "duplicate id ${id} at read ${j}"
+            }
+            i = i + 1
+        }
+        j = j + 1
+    }
+
+    // 2. extra ids
+    let k: u64 = 0
+    while k < p.reads.len() {
+        let id = p.reads[k].id
+        if !has_id(p.expected, id) { return "extra id ${id} at read ${k}" }
+        k = k + 1
+    }
+
+    // 3. missing ids
+    let m: u64 = 0
+    while m < p.expected.len() {
+        let id = p.expected[m]
+        if !read_has_id(p.reads, id) { return "missing id ${id}" }
+        m = m + 1
+    }
+
+    // 4. window: comparisons only, no arithmetic on unchecked values
+    let w: u64 = 0
+    while w < p.reads.len() {
+        let r = p.reads[w]
+        if r.start < p.window_start || r.end > p.window_end || r.start > p.window_end || r.end < p.window_start { return "out of window at read ${w}" }
+        w = w + 1
+    }
+
+    // 5. length (values are now within [0, duration], so end - start is safe)
+    let n: u64 = 0
+    while n < p.reads.len() {
+        let r = p.reads[n]
+        if r.end <= r.start { return "invalid length at read ${n}" }
+        let len = r.end - r.start
+        if len < p.min_ms || len > p.max_ms { return "invalid length at read ${n}" }
+        n = n + 1
+    }
+
+    // 6. collisions between any pair
+    let a: u64 = 0
+    while a < p.reads.len() {
+        let b: u64 = a + 1
+        while b < p.reads.len() {
+            if overlaps(p.reads[a], p.reads[b]) { return "collision between reads ${a} and ${b}" }
+            b = b + 1
+        }
+        a = a + 1
+    }
+
+    // 7. separation between any pair
+    let c: u64 = 0
+    while c < p.reads.len() {
+        let d: u64 = c + 1
+        while d < p.reads.len() {
+            if gap(p.reads[c], p.reads[d]) < p.min_gap_ms { return "separation violation between reads ${c} and ${d}" }
+            d = d + 1
+        }
+        c = c + 1
+    }
+    return "ok"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let buf = std.bytes.Bytes.new()
+    while std.sys.Stdio.read_in(mut buf)? > 0 {}
+    let text = buf.to_str()?
+    let plans: Vec<Plan> = std.json.decode(text)?
+    if plans.len() == 0 { std.sys.Stdio.write_out("empty batch\n")? }
+    for plan in plans {
+        let verdict = check(plan)
+        std.sys.Stdio.write_out("${verdict}\n")?
+    }
+}
