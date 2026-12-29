@@ -1,0 +1,8 @@
+namespace chapters
+
+test "reject empty or overflowing sponsor inserts before addition" {
+    assert can_extend(9223372036854775806, 1)
+    assert !can_extend(9223372036854775806, 2)
+    assert !can_extend(10, 0)
+    assert !can_extend(10, -1)
+}
