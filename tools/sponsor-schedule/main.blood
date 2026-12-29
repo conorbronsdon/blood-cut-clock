@@ -138,14 +138,24 @@ priv fn check(p: Plan) -> str {
     return "ok"
 }
 
-pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
     let buf = std.bytes.Bytes.new()
-    while std.sys.Stdio.read_in(mut buf)? > 0 {}
+    while std.sys.Stdio.read_in(mut buf)? > 0 {
+        if buf.len() > 1048576 {
+            std.sys.Stdio.eprintln("input exceeds 1048576 bytes")
+            return 2
+        }
+    }
     let text = buf.to_str()?
     let plans: Vec<Plan> = std.json.decode(text)?
+    if plans.len() > 256 {
+        std.sys.Stdio.eprintln("batch exceeds 256 plans")
+        return 2
+    }
     if plans.len() == 0 { std.sys.Stdio.write_out("empty batch\n")? }
     for plan in plans {
         let verdict = check(plan)
         std.sys.Stdio.write_out("${verdict}\n")?
     }
+    return 0
 }

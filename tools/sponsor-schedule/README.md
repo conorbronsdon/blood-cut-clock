@@ -23,7 +23,7 @@ The result is `ok`. Change the second start to 29999 and the checker prints `sep
 
 ## Input and output
 
-Supply a bounded, nonempty JSON array of trusted plans on stdin. All numbers are signed 64-bit integers. Times are in milliseconds. Intervals include their start and exclude their end.
+Supply a JSON array of 1 to 256 trusted plans on stdin. The whole input, including whitespace, must fit in 1 MiB (1,048,576 bytes). All numbers are signed 64-bit integers. Times are in milliseconds. Intervals include their start and exclude their end.
 
 | Field | Meaning |
 | --- | --- |
@@ -48,7 +48,7 @@ Output follows plan order. For each plan the first applicable verdict wins, in t
 
 Indices refer to the original zero-based input order, even for unsorted reads. Pair checks use the first pair by increasing index, then increasing partner index. Testing every pair takes quadratic time with at most 2,016 pairs per plan. Time subtraction only happens after all endpoints are inside the bounded window.
 
-A zero exit code alone does not mean the plans passed. Require a successful exit and exactly one `ok` line per submitted plan. An empty array produces `empty batch`. A JSON decode error fails the batch. The checker reads stdin into memory before checking the policy limits.
+A zero exit code alone does not mean the plans passed. Require a successful exit and exactly one `ok` line per submitted plan. An empty array produces `empty batch`. A JSON decode error fails the batch. The checker enforces the byte limit as it reads and checks the plan count after decoding. Exceeding either limit returns status 2 with a message on stderr and no verdicts.
 
 ## Verification
 

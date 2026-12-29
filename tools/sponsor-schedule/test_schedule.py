@@ -187,6 +187,22 @@ def self_test(want):
     print('self-test: planted false results caught')
 
 
+def check_limits(exe, valid_plan):
+    one = json.dumps([valid_plan]).encode()
+    at_limit = one.ljust(1 << 20, b' ')
+    for data, code, stdout, stderr in [
+        (at_limit, 0, b'ok\n', b''),
+        (at_limit + b' ', 2, b'', b'input exceeds 1048576 bytes\n'),
+        (json.dumps([valid_plan] * 256).encode(), 0, b'ok\n' * 256, b''),
+        (json.dumps([valid_plan] * 257).encode(), 2, b'', b'batch exceeds 256 plans\n'),
+    ]:
+        result = subprocess.run([exe], input=data, capture_output=True, check=False, timeout=60)
+        if (result.returncode, result.stdout, result.stderr) != (code, stdout, stderr):
+            raise AssertionError(f'{len(data)} bytes: expected exit {code}, '
+                                 f'got {result.returncode}, {result.stdout[:100]!r}, '
+                                 f'{result.stderr[:100]!r}')
+
+
 def main():
     if len(sys.argv) != 2:
         print('usage: test_schedule.py <compiled-checker>')
@@ -194,6 +210,7 @@ def main():
     exe = os.path.abspath(sys.argv[1])
     rng = random.Random(20261228)
     plans = hand_cases() + [gen(rng) for _ in range(1500)]
+    check_limits(exe, plans[0])
     want = [oracle(p) for p in plans]
     self_test(want)
     counts = {k: sum(w.startswith(k) for w in want) for k in KINDS}
