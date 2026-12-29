@@ -1,0 +1,31 @@
+namespace sponsorcheck
+
+@derive(std.Json)
+priv struct Plan {
+    duration_ms: i64
+    window_start: i64
+    window_end: i64
+    start: i64
+    end: i64
+    min_ms: i64
+    max_ms: i64
+}
+
+priv fn check(p: Plan) -> str {
+    if p.window_start < 0 || p.window_end <= p.window_start || p.window_end > p.duration_ms || p.min_ms < 1 || p.max_ms < p.min_ms { return "invalid policy" }
+    if p.start < p.window_start || p.end <= p.start || p.end > p.window_end { return "outside window" }
+    if p.end - p.start < p.min_ms || p.end - p.start > p.max_ms { return "invalid length" }
+    return "ok"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let buf = std.bytes.Bytes.new()
+    while std.sys.Stdio.read_in(mut buf)? > 0 {}
+    let text = buf.to_str()?
+    let plans: Vec<Plan> = std.json.decode(text)?
+    if plans.len() == 0 { std.sys.Stdio.write_out("empty batch\n")? }
+    for plan in plans {
+        let verdict = check(plan)
+        std.sys.Stdio.write_out("${verdict}\n")?
+    }
+}

@@ -1,0 +1,35 @@
+namespace audiocheck
+
+@derive(std.Json)
+priv struct Plan {
+    channels: i64
+    expected_channels: i64
+    lufs_x10: i64
+    target_x10: i64
+    tolerance_x10: i64
+    peak_dbtp_x10: i64
+    max_peak_x10: i64
+    longest_silence_ms: i64
+    max_silence_ms: i64
+}
+
+priv fn check(p: Plan) -> str {
+    if p.expected_channels < 1 || p.expected_channels > 32 || p.target_x10 < -1000 || p.target_x10 > 0 || p.tolerance_x10 < 0 || p.tolerance_x10 > 100 || p.max_peak_x10 < -1000 || p.max_peak_x10 > 0 || p.max_silence_ms < 0 { return "invalid policy" }
+    if p.channels != p.expected_channels { return "channel mismatch" }
+    if p.lufs_x10 < p.target_x10 - p.tolerance_x10 || p.lufs_x10 > p.target_x10 + p.tolerance_x10 { return "loudness mismatch" }
+    if p.peak_dbtp_x10 < -2000 || p.peak_dbtp_x10 > p.max_peak_x10 { return "invalid peak" }
+    if p.longest_silence_ms < 0 || p.longest_silence_ms > p.max_silence_ms { return "invalid silence" }
+    return "ok"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let buf = std.bytes.Bytes.new()
+    while std.sys.Stdio.read_in(mut buf)? > 0 {}
+    let text = buf.to_str()?
+    let plans: Vec<Plan> = std.json.decode(text)?
+    if plans.len() == 0 { std.sys.Stdio.write_out("empty batch\n")? }
+    for plan in plans {
+        let verdict = check(plan)
+        std.sys.Stdio.write_out("${verdict}\n")?
+    }
+}
