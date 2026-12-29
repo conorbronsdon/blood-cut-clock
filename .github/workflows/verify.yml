@@ -38,3 +38,6 @@ jobs:
           clang --version
           python3 --version
           bash verify.sh
+      - name: Check episode manifests against the built CLI
+        working-directory: tools/episode
+        run: python3 -m unittest -v test_episode
