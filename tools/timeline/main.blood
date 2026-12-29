@@ -1,0 +1,48 @@
+namespace timeline
+
+@derive(Copy, std.Json)
+priv struct Clock {
+    frame: i64
+    num: i64
+    den: i64
+    rate: i64
+}
+
+priv fn valid(c: Clock) -> bool {
+    if c.frame < 0 || c.num < 1 || c.num > 60000 || c.den < 1 || c.den > 1001 {
+        return false
+    }
+    return c.rate == 44100 || c.rate == 48000 || c.rate == 96000
+}
+
+// sample = round_half_up(frame * den * rate / num), computed without leaving i64.
+// Splitting frame into whole blocks of num frames keeps every product small:
+// rest * ticks <= 59999 * 96000 * 1001, and the whole * ticks term is checked
+// exactly with whole <= (max - part) / ticks.
+priv fn render(c: Clock) -> str {
+    if !valid(c) {
+        return "invalid clock"
+    }
+    let max: i64 = 9223372036854775807
+    let ticks = c.rate * c.den
+    let whole = c.frame / c.num
+    let rest = c.frame % c.num
+    let part = (rest * ticks + c.num / 2) / c.num
+    if whole > (max - part) / ticks {
+        return "clock overflow"
+    }
+    let total = whole * ticks + part
+    return "${total}"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let buf = std.bytes.Bytes.new()
+    while std.sys.Stdio.read_in(mut buf)? > 0 {}
+    let text = buf.to_str()?
+    let clocks: Vec<Clock> = std.json.decode(text)?
+    if clocks.len() == 0 { std.sys.Stdio.write_out("empty batch\n")? }
+    for c in clocks {
+        let line = render(c)
+        std.sys.Stdio.write_out("${line}\n")?
+    }
+}
