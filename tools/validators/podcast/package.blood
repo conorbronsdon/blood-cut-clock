@@ -1,0 +1,5 @@
+Package {
+    name: "podcastcheck"
+    version: "0.0.1"
+    entry: "podcastcheck.main"
+}

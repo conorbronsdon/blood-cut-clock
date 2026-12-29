@@ -115,14 +115,81 @@ priv fn check(p: Plan) -> str {
     return "ok"
 }
 
-pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+@derive(Copy, std.Json)
+priv struct Piece {
+    at: i64
+    len: i64
+    joined: bool
+}
+
+@derive(std.Json)
+priv struct JoinPlan {
+    pieces: Vec<Piece>
+    sections: Vec<Span>
+    cues: Vec<Span>
+}
+
+priv fn check_joins(p: JoinPlan) -> str {
+    if p.pieces.len() == 0 && p.cues.len() == 0 { return "empty plan" }
+    let i: u64 = 0
+    let reach: i64 = 0
+    for piece in p.pieces {
+        // Test the sum by subtraction so the check itself cannot overflow.
+        if piece.at < 0 || piece.len < 1 || piece.len > 9223372036854775807 - piece.at || (i == 0 && piece.joined) {
+            return "invalid pieces at ${i}"
+        }
+        if piece.joined && piece.at > reach { return "gap at ${i}" }
+        if piece.joined && piece.at < reach { return "overlap at ${i}" }
+        reach = piece.at + piece.len
+        i += 1
+    }
+    let j: u64 = 0
+    for section in p.sections {
+        if section.start < 0 || section.end <= section.start {
+            return "invalid sections at ${j}"
+        }
+        j += 1
+    }
+    let k: u64 = 0
+    let last: i64 = 0
+    for cue in p.cues {
+        let held = false
+        for section in p.sections {
+            if cue.start >= section.start && cue.end <= section.end { held = true }
+        }
+        if cue.end <= cue.start || cue.start < last || !held {
+            return "caption mismatch at ${k}"
+        }
+        last = cue.end
+        k += 1
+    }
+    return "ok"
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let args = std.os.args()
+    let joins = args.len() == 1 && args[0] == "joins"
+    if args.len() > 0 && !joins {
+        std.sys.Stdio.eprintln("usage: cut-clock [joins] < plans.json")
+        return 2
+    }
     let buf = std.bytes.Bytes.new()
     while std.sys.Stdio.read_in(mut buf)? > 0 {}
     let text = buf.to_str()?
+    if joins {
+        let plans: Vec<JoinPlan> = std.json.decode(text)?
+        if plans.len() == 0 { std.sys.Stdio.write_out("empty batch\n")? }
+        for plan in plans {
+            let verdict = check_joins(plan)
+            std.sys.Stdio.write_out("${verdict}\n")?
+        }
+        return 0
+    }
     let plans: Vec<Plan> = std.json.decode(text)?
     if plans.len() == 0 { std.sys.Stdio.write_out("empty batch\n")? }
     for plan in plans {
         let verdict = check(plan)
         std.sys.Stdio.write_out("${verdict}\n")?
     }
+    return 0
 }

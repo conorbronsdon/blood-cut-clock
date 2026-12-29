@@ -10,4 +10,5 @@ blood lint
 blood test
 blood build -o cut-clock
 ./cut-clock < example.json | diff -u example.txt -
-python3 -m unittest -v test_clock
+./cut-clock joins < joins.json | diff -u joins.txt -
+python3 -m unittest -v test_clock test_joins

@@ -1,0 +1,46 @@
+namespace captioncheck
+
+@derive(Copy, std.Json)
+priv struct Cue {
+    start: i64
+    end: i64
+    characters: i64
+}
+
+@derive(std.Json)
+priv struct Plan {
+    duration_ms: i64
+    expected_cues: i64
+    max_cps: i64
+    cues: Vec<Cue>
+}
+
+priv fn check(p: Plan) -> str {
+    if p.duration_ms < 1 || p.duration_ms > 86400000 || p.max_cps < 1 || p.max_cps > 1000 || p.expected_cues < 1 {
+        return "invalid plan"
+    }
+    let cursor: i64 = 0
+    let i: i64 = 0
+    for cue in p.cues {
+        if cue.start < 0 || cue.end <= cue.start || cue.end > p.duration_ms { return "invalid time at ${i}" }
+        if cue.start < cursor { return "overlap or out of order at ${i}" }
+        if cue.characters < 1 { return "empty cue at ${i}" }
+        if cue.characters > (cue.end - cue.start) * p.max_cps / 1000 { return "too fast at ${i}" }
+        cursor = cue.end
+        i += 1
+    }
+    if i != p.expected_cues { return "cue count mismatch" }
+    return "ok"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let buf = std.bytes.Bytes.new()
+    while std.sys.Stdio.read_in(mut buf)? > 0 {}
+    let text = buf.to_str()?
+    let plans: Vec<Plan> = std.json.decode(text)?
+    if plans.len() == 0 { std.sys.Stdio.write_out("empty batch\n")? }
+    for plan in plans {
+        let verdict = check(plan)
+        std.sys.Stdio.write_out("${verdict}\n")?
+    }
+}
