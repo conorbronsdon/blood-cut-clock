@@ -1,0 +1,10 @@
+[
+  {"duration_ms": 60000, "feed_duration_ms": 60000, "tolerance_ms": 999, "enclosure_bytes": 90000, "actual_bytes": 90000, "last_chapter_ms": 56000, "last_transcript_end_ms": 60000},
+  {"duration_ms": 60000, "feed_duration_ms": 60000, "tolerance_ms": 1001, "enclosure_bytes": 90000, "actual_bytes": 90000, "last_chapter_ms": 56000, "last_transcript_end_ms": 60000},
+  {"duration_ms": 60000, "feed_duration_ms": 60000, "tolerance_ms": 999, "enclosure_bytes": 90000, "actual_bytes": 89999, "last_chapter_ms": 56000, "last_transcript_end_ms": 60000},
+  {"duration_ms": 60000, "feed_duration_ms": 59000, "tolerance_ms": 999, "enclosure_bytes": 90000, "actual_bytes": 90000, "last_chapter_ms": 56000, "last_transcript_end_ms": 60000},
+  {"duration_ms": 60000, "feed_duration_ms": 60000, "tolerance_ms": 999, "enclosure_bytes": 90000, "actual_bytes": 90000, "last_chapter_ms": 60000, "last_transcript_end_ms": 60000},
+  {"duration_ms": 60000, "feed_duration_ms": 60000, "tolerance_ms": 999, "enclosure_bytes": 90000, "actual_bytes": 90000, "last_chapter_ms": 56000, "last_transcript_end_ms": 60001},
+  {"duration_ms": 60000, "feed_duration_ms": 61000, "tolerance_ms": 999, "enclosure_bytes": 90000, "actual_bytes": 90000, "last_chapter_ms": 56000, "last_transcript_end_ms": 60000},
+  {"duration_ms": 60000, "feed_duration_ms": 60000, "tolerance_ms": 999, "enclosure_bytes": 0, "actual_bytes": 0, "last_chapter_ms": 56000, "last_transcript_end_ms": 60000}
+]

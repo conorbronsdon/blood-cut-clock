@@ -1,0 +1,11 @@
+ok
+cue count mismatch
+overlap or out of order at 1
+invalid time at 1
+invalid time at 1
+empty cue at 1
+too fast at 1
+invalid plan
+overlap or out of order at 1
+invalid plan
+too fast at 0

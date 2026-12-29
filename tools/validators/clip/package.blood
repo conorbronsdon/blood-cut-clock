@@ -1,0 +1,5 @@
+Package {
+    name: "clipcheck"
+    version: "0.0.1"
+    entry: "clipcheck.main"
+}
