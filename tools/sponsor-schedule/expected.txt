@@ -1,0 +1,36 @@
+ok
+invalid policy
+invalid policy
+duplicate id 2 at read 2
+extra id 9 at read 3
+missing id 3
+out of window at read 0
+out of window at read 2
+invalid length at read 0
+invalid length at read 2
+ok
+collision between reads 0 and 1
+separation violation between reads 0 and 1
+ok
+ok
+out of window at read 0
+ok
+collision between reads 0 and 1
+invalid policy
+ok
+invalid policy
+invalid policy
+invalid policy
+invalid policy
+invalid policy
+invalid policy
+ok
+missing id 1
+invalid length at read 0
+invalid length at read 0
+invalid policy
+invalid policy
+out of window at read 0
+out of window at read 0
+ok
+collision between reads 1 and 2
