@@ -1,0 +1,44 @@
+[
+  {
+    "pieces": [
+      {"at": 0, "len": 6406, "joined": false},
+      {"at": 6406, "len": 6407, "joined": true},
+      {"at": 12813, "len": 6406, "joined": true}
+    ],
+    "sections": [
+      {"start": 0, "end": 400}
+    ],
+    "cues": [
+      {"start": 0, "end": 200},
+      {"start": 200, "end": 400}
+    ]
+  },
+  {
+    "pieces": [
+      {"at": 0, "len": 6406, "joined": false},
+      {"at": 6406, "len": 6406, "joined": true},
+      {"at": 12813, "len": 6406, "joined": true}
+    ],
+    "sections": [
+      {"start": 0, "end": 400}
+    ],
+    "cues": [
+      {"start": 0, "end": 200},
+      {"start": 200, "end": 400}
+    ]
+  },
+  {
+    "pieces": [
+      {"at": 0, "len": 6406, "joined": false},
+      {"at": 6406, "len": 6407, "joined": true},
+      {"at": 12813, "len": 6406, "joined": true}
+    ],
+    "sections": [
+      {"start": 0, "end": 400}
+    ],
+    "cues": [
+      {"start": 0, "end": 200},
+      {"start": 199, "end": 400}
+    ]
+  }
+]
