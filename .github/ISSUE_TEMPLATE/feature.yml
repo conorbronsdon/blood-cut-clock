@@ -1,0 +1,17 @@
+name: Suggest a change
+description: Describe an editing workflow the current checker cannot verify.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need to verify?
+      description: Give a synthetic example without private files or media.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Which example should pass and which should fail?
+    validations:
+      required: true

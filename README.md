@@ -1,2 +1,86 @@
-# blood-cut-clock
-Check caption fragments and 48 kHz audio boundaries across video cuts with integer frame clocks.
+<div align="center">
+
+# Blood Cut Clock
+
+Check a video edit plan for misplaced audio samples and split captions.
+
+[![GitHub stars](https://img.shields.io/github/stars/conorbronsdon/blood-cut-clock?style=social)](https://github.com/conorbronsdon/blood-cut-clock/stargazers)
+[![MIT license](https://img.shields.io/badge/license-MIT-ff443e?style=flat-square)](LICENSE)
+[![Podcast](https://img.shields.io/badge/Podcast-Chain_of_Thought-purple?style=flat-square)](https://chainofthought.show/?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=blood-cut-clock)
+[![X](https://img.shields.io/badge/X-@ConorBronsdon-black?style=flat-square&logo=x)](https://x.com/ConorBronsdon?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=blood-cut-clock)
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/social-preview.png">
+  <img alt="Blood Cut Clock. A red clock sweeps across a sliced audio waveform." src="docs/banner.gif" width="100%">
+</picture>
+
+</div>
+
+If you build video editing tools, you can check the arithmetic before rendering. Send a batch of proposed cuts, audio spans and caption fragments as JSON. The [Blood](https://github.com/anomalyco/blood) CLI prints `ok` or the first mismatch for each plan. It runs locally without opening media or making network requests.
+
+## Try a one-sample error
+
+From a checkout on Ubuntu 24.04 x86-64, use [Blood 0.0.20](https://github.com/anomalyco/blood/releases/tag/v0.0.20) with its matching `std-store` and Clang 18. The [Linux setup](docs/setup.md) includes the archive checksum.
+
+```sh
+blood build -o cut-clock
+./cut-clock < example.json
+```
+
+```text
+ok
+audio mismatch at 1
+```
+
+Both plans in [example.json](example.json) remove frame 2 from a seven-frame video at 30000/1001 fps. The caption spanning frames [1, 6) becomes [1, 2) and [2, 5). Each interval includes its start and excludes its end.
+
+| Second audio span | Start | End | Samples |
+| --- | ---: | ---: | ---: |
+| Source | 4805 | 11211 | 6406 |
+| Correct output | 3203 | 9610 | 6407 |
+| Deliberate error | 3204 | 9610 | 6406 |
+
+The second plan starts one sample late. Rounding the length of each span independently misses the extra sample. Round the endpoints on the output clock instead.
+
+**Check the output as well as the exit code.** A successful exit means the checker processed the batch. Require exactly one `ok` line per input plan before accepting the mapping. [See a shell example](docs/setup.md#check-a-batch).
+
+## Input and output
+
+Send a nonempty JSON array of trusted plans on stdin. Use an empty cuts array for an unedited program. Each plan carries one original caption and the claimed audio and caption mappings. Repeat a plan for another caption. All intervals are half-open. All numeric inputs are signed 64-bit integers.
+
+| Field | Meaning |
+| --- | --- |
+| frames | Positive original frame count |
+| num, den | Frames per second as a fraction. Numerator 1–60000, denominator 1–1001, at least one audio sample per frame |
+| cuts | Sorted, nonoverlapping removed frame spans with start and end. Adjacent cuts are valid. Some content must remain |
+| caption | Original nonempty frame span inside the program |
+| audio | One row per retained span in order. Each row gives source and result spans in 48 kHz samples, and adjustment equal to result length minus source length |
+| fragments | Ordered caption intersections with retained spans. Each row gives source and result spans in frames, plus offset from the original caption start in source frames. A removed caption has no fragments |
+
+Round each absolute sample boundary to the nearest integer, with exact halves rounded up. Rounding the lengths individually can accumulate drift. The checker rejects clocks without room for one more full block of 48000 × den samples in signed arithmetic.
+
+The CLI prints one verdict per decoded plan in input order, stopping at its first discrepancy. Row indices start at zero. An empty batch prints `empty batch`. A decode error fails the batch. The entire input must fit in memory.
+
+This checks timing geometry only. It cannot verify which frames were actually cut, detect missing captions outside the supplied plans, measure playback sync or approve a release.
+
+## Verify
+
+Run `bash verify.sh` with Python 3.12 available. It checks and lints Blood, runs native tests, builds the CLI, compares the example output and runs the Python standard-library suite. The independent oracle enumerates surviving frames and uses exact fractions across six rates. Negative controls move individual frames or samples and change offsets, adjustments, counts and cut boundaries.
+
+The [GitHub Actions workflow](.github/workflows/verify.yml) calls the same script on pull requests and pushes to `main`. It checks the Blood archive against a pinned SHA-256 before extraction.
+
+See [contributing](CONTRIBUTING.md) for how to report a discrepancy, [agent instructions](AGENTS.md) for the verification commands and [artwork](docs/art.md) to regenerate the banner.
+
+## About
+
+Built by [Conor Bronsdon](https://conorbronsdon.com/?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=blood-cut-clock) · [Chain of Thought](https://chainofthought.show/?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=blood-cut-clock) · [GitHub](https://github.com/conorbronsdon?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=blood-cut-clock) · [X](https://x.com/ConorBronsdon?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=blood-cut-clock) · [LinkedIn](https://www.linkedin.com/in/conorbronsdon/?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=blood-cut-clock)
+
+---
+
+## Disclaimer
+
+*This is an independent personal project, not affiliated with, sponsored by, or endorsed by any company. All views expressed are my own.*
+
+## License
+
+[MIT](LICENSE)

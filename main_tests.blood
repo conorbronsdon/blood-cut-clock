@@ -1,0 +1,12 @@
+namespace cutclock
+
+test "absolute boundaries do not accumulate rounding drift" {
+    assert sample(1, 30000, 1001) == 1602
+    assert sample(2, 30000, 1001) == 3203
+    assert sample(30000, 30000, 1001) == 48048000
+}
+
+test "half samples round upward" {
+    assert sample(1, 6400, 1) == 8
+    assert sample(3, 6400, 1) == 23
+}
