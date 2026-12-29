@@ -9,3 +9,5 @@ blood check
 blood lint
 blood build -o timeline
 python3 -m unittest -v test_timeline
+python3 -m unittest -v test_bench
+python3 bench.py --count 30 --warmup 0 --repeats 1
