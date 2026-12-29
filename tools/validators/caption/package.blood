@@ -1,0 +1,5 @@
+Package {
+    name: "captioncheck"
+    version: "0.0.1"
+    entry: "captioncheck.main"
+}

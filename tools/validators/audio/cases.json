@@ -1,0 +1,17 @@
+[
+  {"channels": 2, "expected_channels": 2, "lufs_x10": -160, "target_x10": -160, "tolerance_x10": 10, "peak_dbtp_x10": -10, "max_peak_x10": -10, "longest_silence_ms": 2000, "max_silence_ms": 3000},
+  {"channels": 2, "expected_channels": 2, "lufs_x10": -160, "target_x10": -160, "tolerance_x10": -1, "peak_dbtp_x10": -10, "max_peak_x10": -10, "longest_silence_ms": 2000, "max_silence_ms": 3000},
+  {"channels": 1, "expected_channels": 2, "lufs_x10": -160, "target_x10": -160, "tolerance_x10": 10, "peak_dbtp_x10": -10, "max_peak_x10": -10, "longest_silence_ms": 2000, "max_silence_ms": 3000},
+  {"channels": 2, "expected_channels": 2, "lufs_x10": -171, "target_x10": -160, "tolerance_x10": 10, "peak_dbtp_x10": -10, "max_peak_x10": -10, "longest_silence_ms": 2000, "max_silence_ms": 3000},
+  {"channels": 2, "expected_channels": 2, "lufs_x10": -160, "target_x10": -160, "tolerance_x10": 10, "peak_dbtp_x10": -9, "max_peak_x10": -10, "longest_silence_ms": 2000, "max_silence_ms": 3000},
+  {"channels": 2, "expected_channels": 2, "lufs_x10": -160, "target_x10": -160, "tolerance_x10": 10, "peak_dbtp_x10": -10, "max_peak_x10": -10, "longest_silence_ms": 3001, "max_silence_ms": 3000},
+  {"channels": 2, "expected_channels": 2, "lufs_x10": -160, "target_x10": -160, "tolerance_x10": 10, "peak_dbtp_x10": -2001, "max_peak_x10": -10, "longest_silence_ms": 2000, "max_silence_ms": 3000},
+  {"channels": 2, "expected_channels": 2, "lufs_x10": -149, "target_x10": -160, "tolerance_x10": 10, "peak_dbtp_x10": -10, "max_peak_x10": -10, "longest_silence_ms": 2000, "max_silence_ms": 3000},
+  {"channels": 2, "expected_channels": 2, "lufs_x10": -170, "target_x10": -160, "tolerance_x10": 10, "peak_dbtp_x10": -10, "max_peak_x10": -10, "longest_silence_ms": 3000, "max_silence_ms": 3000},
+  {"channels": 2, "expected_channels": 2, "lufs_x10": -150, "target_x10": -160, "tolerance_x10": 10, "peak_dbtp_x10": -10, "max_peak_x10": -10, "longest_silence_ms": 2000, "max_silence_ms": 3000},
+  {"channels": 2, "expected_channels": 0, "lufs_x10": -160, "target_x10": -160, "tolerance_x10": 10, "peak_dbtp_x10": -10, "max_peak_x10": -10, "longest_silence_ms": 2000, "max_silence_ms": 3000},
+  {"channels": 2, "expected_channels": 33, "lufs_x10": -160, "target_x10": -160, "tolerance_x10": 10, "peak_dbtp_x10": -10, "max_peak_x10": -10, "longest_silence_ms": 2000, "max_silence_ms": 3000},
+  {"channels": 2, "expected_channels": 2, "lufs_x10": -160, "target_x10": -160, "tolerance_x10": 101, "peak_dbtp_x10": -10, "max_peak_x10": -10, "longest_silence_ms": 2000, "max_silence_ms": 3000},
+  {"channels": 2, "expected_channels": 2, "lufs_x10": -160, "target_x10": -160, "tolerance_x10": 10, "peak_dbtp_x10": -10, "max_peak_x10": 1, "longest_silence_ms": 2000, "max_silence_ms": 3000},
+  {"channels": 2, "expected_channels": 2, "lufs_x10": -160, "target_x10": -160, "tolerance_x10": 10, "peak_dbtp_x10": -10, "max_peak_x10": -10, "longest_silence_ms": -1, "max_silence_ms": 3000}
+]
